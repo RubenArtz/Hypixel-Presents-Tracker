@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "artzstudio.dev.hypixel_gift.client.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "MinecraftAttackMixin",
+    "MinecraftUseMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}

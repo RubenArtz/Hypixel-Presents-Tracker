@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "hypixel_gift",
+  "version": "${version}",
+  "name": "Hypixel Presents Tracker",
+  "description": "Tracks and marks heads and skulls (including Hypixel event heads) with 3D boxes, HUD, JSON persistence and gift presets.",
+  "authors": [
+    "Ruben"
+  ],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/hypixel_gift/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "artzstudio.dev.hypixel_gift.client.PresentsTrackerClient"
+    ]
+  },
+  "mixins": [
+    {
+      "config": "hypixel_gift.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
