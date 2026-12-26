@@ -55,6 +55,17 @@ plugins {
     id("maven-publish")
 }
 
+// version.txt is the single source of truth for the mod version. It is bundled
+// into the JAR and compared with the copy published on GitHub at runtime.
+val modVersion = providers.fileContents(layout.projectDirectory.file("version.txt"))
+    .asText
+    .get()
+    .trim()
+require(modVersion.matches(Regex("\\d+(?:\\.\\d+)*"))) {
+    "version.txt must contain a dotted numeric version such as 1.0.0"
+}
+version = modVersion
+
 repositories {
     // Add repositories to retrieve artifacts from in here.
     // You should only use this when depending on other mods because
@@ -107,6 +118,9 @@ tasks.processResources {
     filesMatching("fabric.mod.json") {
         expand("version" to version)
     }
+
+    // Bundle the repository version file so the mod can compare it at runtime.
+    from("version.txt")
 }
 
 tasks.withType<JavaCompile>().configureEach {

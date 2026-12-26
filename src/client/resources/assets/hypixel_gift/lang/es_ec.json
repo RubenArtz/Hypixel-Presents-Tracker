@@ -22,6 +22,7 @@
   "message.presents_tracker.hud_on": "HUD de Presents Tracker activada",
   "message.presents_tracker.hud_off": "HUD de Presents Tracker ocultada",
   "message.presents_tracker.startup_warning": "Presents Tracker: %s",
+  "message.presents_tracker.update_available": "Actualización de Presents Tracker disponible: %s (instalada: %s). GitHub: https://github.com/RubenArtz/Hypixel-Presents-Tracker | CurseForge: https://www.curseforge.com/minecraft/mc-mods/hypixel-presents-tracker",
   "command.hypixelgift.reset.warning": "Esto borrará TODO el seguimiento de todos los mapas y cuentas. Antes se guarda una copia en backups/. Ejecuta /hypixelgift reset confirm para continuar.",
   "command.hypixelgift.reset.unavailable": "El tracker todavía no está inicializado.",
   "command.hypixelgift.reset.none": "No hay registros que reiniciar.",

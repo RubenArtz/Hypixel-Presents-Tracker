@@ -58,6 +58,9 @@ license.
   of the nearest target.
 - **Persistence**: autosave, immediate save after every action, atomic writes, periodic backups,
   recovery after an unexpected shutdown and records separated per map.
+- **Update notifications**: at startup the mod compares its bundled `version.txt` with the
+  `version.txt` published on the `main` branch of GitHub and shows a chat notification when a newer
+  version is available.
 - **Multi-language**: UI text in English (`en_us`) and every Spanish variant (`es_es`, `es_mx`,
   `es_ar`, `es_cl`, `es_ec`, `es_uy`, `es_ve`). Any other language falls back to English.
 
@@ -99,7 +102,7 @@ From the project root (the folder containing `gradlew.bat`):
 # 1. Check the JDK: it must be Java 25
 java -version
 
-# 2. Run the JUnit 5 tests (76 tests, no Minecraft runtime needed)
+# 2. Run the JUnit 5 tests (80 tests, no Minecraft runtime needed)
 .\gradlew.bat test
 
 # 3. Compile and package the mod
@@ -113,7 +116,8 @@ internet access and can take a while. Later builds reuse the cache. Test reports
 `build/reports/tests/test/index.html`.
 
 The artifact is written to `build/libs/hypixel_gift-1.0.0.jar` (use that one; the `-sources.jar` is
-optional).
+optional). The version is read from `version.txt` at the project root, which is also bundled in the
+JAR. Change that file and push it to `main` to publish a new version for the runtime update check.
 
 ### Install
 
@@ -244,6 +248,16 @@ There are no custom screens. Settings live in `settings.json`:
 
 Patterns are edited in `gift-textures.json`. The two Hypixel present textures are already included
 by default.
+
+### Update notifications
+
+At startup, the mod reads its bundled `version.txt` and asynchronously fetches
+`https://raw.githubusercontent.com/RubenArtz/Hypixel-Presents-Tracker/main/version.txt`. If the
+remote version is newer (numeric dotted comparison, optional leading `v`), it shows a chat message
+in English or the selected Spanish locale with links to GitHub and CurseForge. Offline sessions, HTTP
+errors and invalid version files are ignored. To publish an update, change `version.txt` at the
+project root and push it to `main`; the build, `fabric.mod.json`, the JAR and the GitHub check all
+use that same version.
 
 ### Reset all tracking
 
@@ -486,7 +500,7 @@ Separation of responsibilities:
 
 ## Tests
 
-`.\gradlew.bat test` runs 76 JUnit 5 tests over the pure layer (no Minecraft runtime needed):
+`.\gradlew.bat test` runs 80 JUnit 5 tests over the pure layer (no Minecraft runtime needed):
 
 - `HeadIdentifierTest`: head types by block id, deterministic UUID, position keys, default and
   custom texture extraction, URL normalization and malformed data.
@@ -512,6 +526,8 @@ Separation of responsibilities:
 - `TrackerFlowTest`: full lifecycle (no blank registration, one legacy hidden pending head, marking
   a real gift, discarding a decoy, restart, duplicate-free rescan, map switch, save failure, reset
   and export/import).
+- `VersionNotifierTest`: version comparison and normalization, bundled `version.txt`, and update
+  detection against a local HTTP server (newer, same, invalid and missing responses).
 
 ## Recommended in-game verification
 

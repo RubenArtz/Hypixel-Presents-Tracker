@@ -54,6 +54,7 @@ package artzstudio.dev.hypixel_gift.client;
 
 import artzstudio.dev.hypixel_gift.HypixelGift;
 import artzstudio.dev.hypixel_gift.app.TrackerService;
+import artzstudio.dev.hypixel_gift.app.VersionNotifier;
 import artzstudio.dev.hypixel_gift.client.command.ResetTrackingCommand;
 import artzstudio.dev.hypixel_gift.client.detection.HeadDetectionManager;
 import artzstudio.dev.hypixel_gift.client.hud.HudManager;
@@ -103,6 +104,8 @@ public final class PresentsTrackerClient implements ClientModInitializer {
     private Minecraft minecraft;
     private volatile String currentMapId;
     private boolean startupWarningDelivered;
+    private volatile String pendingUpdateVersion;
+    private String localVersion;
 
     @Override
     public void onInitializeClient() {
@@ -123,6 +126,17 @@ public final class PresentsTrackerClient implements ClientModInitializer {
         registerKeyMappings();
         registerEvents();
         ResetTrackingCommand.register(trackerService);
+        checkForUpdates();
+    }
+
+    private void checkForUpdates() {
+        VersionNotifier.readLocalVersion().ifPresent(local -> {
+            localVersion = local;
+            new VersionNotifier(local).checkForUpdates().thenAccept(latest -> latest.ifPresent(version -> {
+                HypixelGift.LOGGER.info("Presents Tracker update available: {} (installed {})", version, local);
+                pendingUpdateVersion = version;
+            }));
+        });
     }
 
     private void registerKeyMappings() {
@@ -168,6 +182,7 @@ public final class PresentsTrackerClient implements ClientModInitializer {
         renderManager.refresh();
         hudManager.refresh();
         deliverStartupMessages(mc);
+        deliverUpdateNotification(mc);
 
         trackerService.onTick();
     }
@@ -202,6 +217,17 @@ public final class PresentsTrackerClient implements ClientModInitializer {
             mc.player.sendSystemMessage(Component.translatable("message.presents_tracker.startup_warning", startupWarning)
                     .withStyle(net.minecraft.ChatFormatting.YELLOW));
         }
+    }
+
+    private void deliverUpdateNotification(Minecraft mc) {
+        String version = pendingUpdateVersion;
+        if (version == null || mc.player == null) {
+            return;
+        }
+        pendingUpdateVersion = null;
+        mc.player.sendSystemMessage(Component.translatable("message.presents_tracker.update_available",
+                        version, localVersion)
+                .withStyle(net.minecraft.ChatFormatting.YELLOW));
     }
 
     private void onLevelChanged(ClientLevel level) {
