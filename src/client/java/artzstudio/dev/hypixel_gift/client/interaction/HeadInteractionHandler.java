@@ -168,8 +168,7 @@ public final class HeadInteractionHandler {
      * Client tick: re-arms the right-click discard once the use key is released.
      */
     public void tick(Minecraft minecraft) {
-        if (minecraft == null || minecraft.player == null || minecraft.level == null || minecraft.options == null
-                || minecraft.options.keyUse == null || !minecraft.options.keyUse.isDown()) {
+        if (minecraft == null || minecraft.player == null || minecraft.level == null || !minecraft.options.keyUse.isDown()) {
             useSuppressed = false;
         }
     }
@@ -184,19 +183,20 @@ public final class HeadInteractionHandler {
 
         long versionBefore = registry.version();
         HeadRegistry.CollectResult result = registry.collect(head, Instant.now());
-        minecraft.player.sendOverlayMessage(collectFeedback(result, head));
+        if (minecraft.player != null) {
+            minecraft.player.sendOverlayMessage(collectFeedback(result, head));
+        }
         if (registry.version() != versionBefore) {
             trackerService.saveNow("collect " + result.outcome());
         }
     }
 
     private boolean handleUse(Minecraft minecraft) {
-        if (minecraft == null || minecraft.player == null || minecraft.level == null
-                || minecraft.gui != null && minecraft.gui.screen() != null) {
+        if (minecraft == null || minecraft.player == null || minecraft.level == null || minecraft.gui.screen() != null) {
             useSuppressed = false;
             return false;
         }
-        if (minecraft.options == null || minecraft.options.keyUse == null || !minecraft.options.keyUse.isDown()) {
+        if (!minecraft.options.keyUse.isDown()) {
             useSuppressed = false;
         }
 

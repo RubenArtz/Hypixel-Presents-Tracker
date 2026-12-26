@@ -53,6 +53,9 @@
 package artzstudio.dev.hypixel_gift.domain.model;
 
 import artzstudio.dev.hypixel_gift.domain.identity.HeadIdentifier;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
@@ -61,6 +64,8 @@ import java.time.format.DateTimeParseException;
  * Persistent record for one tracked head. Instances are serialized to
  * {@code presents.json} with Gson, so field names are part of the file format.
  */
+@Getter
+@Setter
 public final class HeadData {
     private String id;
     private String mapId;
@@ -71,6 +76,8 @@ public final class HeadData {
     private String textureId;
     private String profileName;
     private String profileId;
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
     private double[] box;
     private HeadState state;
     private String discoveredAt;
@@ -89,6 +96,7 @@ public final class HeadData {
      * Collected gifts remain FOUND (confirmed) but are hidden from the collector
      * list and numbering until restored.
      */
+    @Getter(AccessLevel.NONE)
     private boolean collected;
     private String collectedAt;
 
@@ -154,78 +162,6 @@ public final class HeadData {
         }
     }
 
-    public String getId() {
-        return id;
-    }
-
-    public void setId(String id) {
-        this.id = id;
-    }
-
-    public String getMapId() {
-        return mapId;
-    }
-
-    public void setMapId(String mapId) {
-        this.mapId = mapId;
-    }
-
-    public int getX() {
-        return x;
-    }
-
-    public void setX(int x) {
-        this.x = x;
-    }
-
-    public int getY() {
-        return y;
-    }
-
-    public void setY(int y) {
-        this.y = y;
-    }
-
-    public int getZ() {
-        return z;
-    }
-
-    public void setZ(int z) {
-        this.z = z;
-    }
-
-    public String getHeadType() {
-        return headType;
-    }
-
-    public void setHeadType(String headType) {
-        this.headType = headType;
-    }
-
-    public String getTextureId() {
-        return textureId;
-    }
-
-    public void setTextureId(String textureId) {
-        this.textureId = textureId;
-    }
-
-    public String getProfileName() {
-        return profileName;
-    }
-
-    public void setProfileName(String profileName) {
-        this.profileName = profileName;
-    }
-
-    public String getProfileId() {
-        return profileId;
-    }
-
-    public void setProfileId(String profileId) {
-        this.profileId = profileId;
-    }
-
     public double[] getBox() {
         return box == null ? null : box.clone();
     }
@@ -234,52 +170,8 @@ public final class HeadData {
         this.box = box == null ? null : box.clone();
     }
 
-    public HeadState getState() {
-        return state;
-    }
-
-    public void setState(HeadState state) {
-        this.state = state;
-    }
-
-    public String getDiscoveredAt() {
-        return discoveredAt;
-    }
-
-    public void setDiscoveredAt(String discoveredAt) {
-        this.discoveredAt = discoveredAt;
-    }
-
-    public String getFoundAt() {
-        return foundAt;
-    }
-
-    public void setFoundAt(String foundAt) {
-        this.foundAt = foundAt;
-    }
-
-    public boolean isAutoFound() {
-        return autoFound;
-    }
-
-    public void setAutoFound(boolean autoFound) {
-        this.autoFound = autoFound;
-    }
-
     public boolean isCollected() {
         return collected && state == HeadState.FOUND;
-    }
-
-    public void setCollected(boolean collected) {
-        this.collected = collected;
-    }
-
-    public String getCollectedAt() {
-        return collectedAt;
-    }
-
-    public void setCollectedAt(String collectedAt) {
-        this.collectedAt = collectedAt;
     }
 
     public Instant collectedInstant() {
@@ -365,9 +257,8 @@ public final class HeadData {
     }
 
     public HeadData copy() {
-        HeadData copy = new HeadData(id, mapId, x, y, z, headType, textureId, profileName, profileId,
+        return new HeadData(id, mapId, x, y, z, headType, textureId, profileName, profileId,
                 box == null ? null : box.clone(), state, discoveredAt, foundAt, autoFound, collected, collectedAt);
-        return copy;
     }
 
     @Override

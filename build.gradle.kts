@@ -82,6 +82,11 @@ dependencies {
     // Fabric API. This is technically optional, but you probably want it anyway.
     implementation(libs.fabric.api)
 
+    // Lombok: compile-time only, never shipped at runtime. Used only in main
+    // source set (HeadData, TrackerSettings). Not added to the JAR.
+    compileOnly(libs.lombok)
+    annotationProcessor(libs.lombok)
+
     // JUnit 5 for the pure-Java tracker tests (no Minecraft runtime needed).
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)

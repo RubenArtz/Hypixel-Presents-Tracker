@@ -52,10 +52,15 @@
 
 package artzstudio.dev.hypixel_gift.config;
 
+import lombok.Getter;
+import lombok.Setter;
+
 /**
  * User settings stored in {@code settings.json}. Field names are part of the
  * file format.
  */
+@Getter
+@Setter
 public final class TrackerSettings {
     public static final int MIN_AUTOSAVE_TICKS = 20;
     public static final int MAX_AUTOSAVE_TICKS = 12_000;
@@ -77,54 +82,6 @@ public final class TrackerSettings {
 
     private static int clamp(int value, int min, int max) {
         return Math.clamp(value, min, max);
-    }
-
-    public boolean isHudEnabled() {
-        return hudEnabled;
-    }
-
-    public void setHudEnabled(boolean hudEnabled) {
-        this.hudEnabled = hudEnabled;
-    }
-
-    public boolean isRenderEnabled() {
-        return renderEnabled;
-    }
-
-    public void setRenderEnabled(boolean renderEnabled) {
-        this.renderEnabled = renderEnabled;
-    }
-
-    public boolean isGiftSignaturesEnabled() {
-        return giftSignaturesEnabled;
-    }
-
-    public void setGiftSignaturesEnabled(boolean giftSignaturesEnabled) {
-        this.giftSignaturesEnabled = giftSignaturesEnabled;
-    }
-
-    public int getAutosaveIntervalTicks() {
-        return autosaveIntervalTicks;
-    }
-
-    public void setAutosaveIntervalTicks(int autosaveIntervalTicks) {
-        this.autosaveIntervalTicks = autosaveIntervalTicks;
-    }
-
-    public int getBackupIntervalMinutes() {
-        return backupIntervalMinutes;
-    }
-
-    public void setBackupIntervalMinutes(int backupIntervalMinutes) {
-        this.backupIntervalMinutes = backupIntervalMinutes;
-    }
-
-    public int getMaxBackups() {
-        return maxBackups;
-    }
-
-    public void setMaxBackups(int maxBackups) {
-        this.maxBackups = maxBackups;
     }
 
     /**

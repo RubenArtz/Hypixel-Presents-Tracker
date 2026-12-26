@@ -60,9 +60,7 @@ import artzstudio.dev.hypixel_gift.client.hud.HudManager;
 import artzstudio.dev.hypixel_gift.client.interaction.HeadInteractionHandler;
 import artzstudio.dev.hypixel_gift.client.map.MapIdentityResolver;
 import artzstudio.dev.hypixel_gift.client.render.HeadRenderManager;
-import artzstudio.dev.hypixel_gift.config.TrackerSettings;
 import artzstudio.dev.hypixel_gift.domain.tracking.HeadRegistry;
-import artzstudio.dev.hypixel_gift.patterns.GiftSignatures;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.*;
@@ -94,8 +92,6 @@ import java.util.Objects;
 public final class PresentsTrackerClient implements ClientModInitializer {
     public static final String CONFIG_DIR_NAME = "presents-tracker";
 
-    private static PresentsTrackerClient instance;
-
     private TrackerService trackerService;
     private HeadDetectionManager detectionManager;
     private HeadRenderManager renderManager;
@@ -108,13 +104,8 @@ public final class PresentsTrackerClient implements ClientModInitializer {
     private volatile String currentMapId;
     private boolean startupWarningDelivered;
 
-    public static PresentsTrackerClient get() {
-        return instance;
-    }
-
     @Override
     public void onInitializeClient() {
-        instance = this;
         minecraft = Minecraft.getInstance();
 
         Path baseDir = FabricLoader.getInstance().getConfigDir().resolve(CONFIG_DIR_NAME);
@@ -245,24 +236,6 @@ public final class PresentsTrackerClient implements ClientModInitializer {
         return trackerService.saveIfDirty();
     }
 
-    /**
-     * Saves all records atomically right now. Safe to call from the client thread.
-     */
-    public boolean saveNow(String reason) {
-        return trackerService.saveNow(reason);
-    }
-
-    /**
-     * Archives {@code presents.json} to {@code backups/} and clears every
-     * tracked record of every map (for example when switching accounts). Gift
-     * patterns and settings are not touched. Nothing is cleared when the archive
-     * cannot be written.
-     */
-    public ResetResult resetAllTracking() {
-        TrackerService.ResetResult result = trackerService.resetAllTracking();
-        return new ResetResult(result.removed(), result.archive(), result.saved(), result.error());
-    }
-
     public void toggleHud(Minecraft mc) {
         setHudEnabled(!trackerService.settings().isHudEnabled());
         if (mc != null && mc.player != null) {
@@ -279,19 +252,7 @@ public final class PresentsTrackerClient implements ClientModInitializer {
         hudManager.refresh();
     }
 
-    public TrackerSettings settings() {
-        return trackerService.settings();
-    }
-
     // ------------------------------------------------------------- accessors
-
-    public GiftSignatures giftSignatures() {
-        return trackerService.giftSignatures();
-    }
-
-    public HeadInteractionHandler interactionHandler() {
-        return interactionHandler;
-    }
 
     public Minecraft minecraft() {
         return minecraft;
@@ -305,9 +266,9 @@ public final class PresentsTrackerClient implements ClientModInitializer {
     }
 
     /**
-     * Result of {@link #resetAllTracking()}: how many records were removed, the
-     * archive written before clearing, whether the empty registry was saved and
-     * an error message when the archive could not be created.
+     * Result of a tracking reset: how many records were removed, the archive
+     * written before clearing, whether the empty registry was saved and an
+     * error message when the archive could not be created.
      */
     public record ResetResult(int removed, Path archive, boolean saved, String error) {
     }
