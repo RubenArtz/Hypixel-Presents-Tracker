@@ -199,7 +199,7 @@ public final class VersionNotifier {
         return httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8))
                 .thenApply(response -> {
                     if (response.statusCode() != HTTP_OK) {
-                        HypixelGift.LOGGER.debug("Presents Tracker update check returned HTTP {}",
+                        HypixelGift.LOGGER.info("Presents Tracker update check returned HTTP {}",
                                 response.statusCode());
                         return Optional.<String>empty();
                     }
@@ -208,16 +208,18 @@ public final class VersionNotifier {
                         HypixelGift.LOGGER.warn("Presents Tracker update check received an invalid version.txt");
                         return Optional.<String>empty();
                     }
-                    return isNewer(remoteVersion.get(), localVersion)
-                            ? remoteVersion
-                            : Optional.<String>empty();
+                    String published = remoteVersion.get();
+                    boolean newer = isNewer(published, localVersion);
+                    HypixelGift.LOGGER.info("Presents Tracker update check: installed {}, published {} ({})",
+                            localVersion, published, newer ? "update available" : "up to date");
+                    return newer ? remoteVersion : Optional.<String>empty();
                 })
                 .exceptionally(error -> {
                     Throwable cause = error instanceof CompletionException && error.getCause() != null
                             ? error.getCause()
                             : error;
-                    HypixelGift.LOGGER.debug("Presents Tracker update check failed: {}", cause.toString());
-                    return Optional.<String>empty();
+                    HypixelGift.LOGGER.info("Presents Tracker update check failed: {}", cause.toString());
+                    return Optional.empty();
                 });
     }
 }

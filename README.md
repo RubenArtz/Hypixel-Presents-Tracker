@@ -59,8 +59,8 @@ license.
 - **Persistence**: autosave, immediate save after every action, atomic writes, periodic backups,
   recovery after an unexpected shutdown and records separated per map.
 - **Update notifications**: at startup the mod compares its bundled `version.txt` with the
-  `version.txt` published on the `main` branch of GitHub and shows a chat notification when a newer
-  version is available.
+  `version.txt` published on the `main` branch of GitHub and, 10 seconds after entering any server,
+  shows a chat notification when a newer version is available.
 - **Multi-language**: UI text in English (`en_us`) and every Spanish variant (`es_es`, `es_mx`,
   `es_ar`, `es_cl`, `es_ec`, `es_uy`, `es_ve`). Any other language falls back to English.
 
@@ -102,7 +102,7 @@ From the project root (the folder containing `gradlew.bat`):
 # 1. Check the JDK: it must be Java 25
 java -version
 
-# 2. Run the JUnit 5 tests (80 tests, no Minecraft runtime needed)
+# 2. Run the JUnit 5 tests (84 tests, no Minecraft runtime needed)
 .\gradlew.bat test
 
 # 3. Compile and package the mod
@@ -115,7 +115,7 @@ The first build downloads Minecraft 26.3, Fabric Loader and Fabric API through L
 internet access and can take a while. Later builds reuse the cache. Test reports are written to
 `build/reports/tests/test/index.html`.
 
-The artifact is written to `build/libs/hypixel_gift-1.0.0.jar` (use that one; the `-sources.jar` is
+The artifact is written to `build/libs/hypixel_gift-2026.1.0.jar` (use that one; the `-sources.jar` is
 optional). The version is read from `version.txt` at the project root, which is also bundled in the
 JAR. Change that file and push it to `main` to publish a new version for the runtime update check.
 
@@ -125,7 +125,7 @@ JAR. Change that file and push it to `main` to publish a new version for the run
 
 1. Install Fabric Loader 0.20.1 for Minecraft 26.3.
 2. Download Fabric API 0.170.0+26.3.
-3. Copy `hypixel_gift-1.0.0.jar` and the Fabric API jar to `%APPDATA%\.minecraft\mods\`.
+3. Copy `hypixel_gift-2026.1.0.jar` and the Fabric API jar to `%APPDATA%\.minecraft\mods\`.
 4. Launch the Fabric 26.3 profile.
 
 **Lunar Client**
@@ -134,7 +134,7 @@ Lunar Client with the Fabric profile (Minecraft 26.3) loads mods from its own is
 from `.minecraft\mods`:
 
 - **Profile 26.3 mods**: `%USERPROFILE%\.lunarclient\profiles\26\mods\fabric-26.3\`
-  (that is where `hypixel_gift-1.0.0.jar` goes; Fabric API `0.170.0+26.3` ships with the profile).
+  (that is where `hypixel_gift-2026.1.0.jar` goes; Fabric API `0.170.0+26.3` ships with the profile).
 - **Configuration and data**: Lunar uses `%APPDATA%\.minecraft` as its game directory, so the mod
   creates its files in `%APPDATA%\.minecraft\config\presents-tracker\`.
 - Launch the **26** profile (Fabric), not `vanilla-26`.
@@ -254,10 +254,12 @@ by default.
 At startup, the mod reads its bundled `version.txt` and asynchronously fetches
 `https://raw.githubusercontent.com/RubenArtz/Hypixel-Presents-Tracker/main/version.txt`. If the
 remote version is newer (numeric dotted comparison, optional leading `v`), it shows a chat message
-in English or the selected Spanish locale with links to GitHub and CurseForge. Offline sessions, HTTP
-errors and invalid version files are ignored. To publish an update, change `version.txt` at the
-project root and push it to `main`; the build, `fabric.mod.json`, the JAR and the GitHub check all
-use that same version.
+10 seconds after entering any server or world, in English or the selected Spanish locale with links
+to GitHub and CurseForge. Leaving before the delay cancels the message and rejoining starts the
+10-second wait again; it is shown at most once per game session. Offline sessions, HTTP errors and
+invalid version files are ignored. To publish an update, change `version.txt` at the project root
+and push it to `main`; the build, `fabric.mod.json`, the JAR and the GitHub check all use that same
+version.
 
 ### Reset all tracking
 
@@ -500,7 +502,7 @@ Separation of responsibilities:
 
 ## Tests
 
-`.\gradlew.bat test` runs 80 JUnit 5 tests over the pure layer (no Minecraft runtime needed):
+`.\gradlew.bat test` runs 84 JUnit 5 tests over the pure layer (no Minecraft runtime needed):
 
 - `HeadIdentifierTest`: head types by block id, deterministic UUID, position keys, default and
   custom texture extraction, URL normalization and malformed data.
@@ -528,6 +530,8 @@ Separation of responsibilities:
   and export/import).
 - `VersionNotifierTest`: version comparison and normalization, bundled `version.txt`, and update
   detection against a local HTTP server (newer, same, invalid and missing responses).
+- `UpdateNotificationGateTest`: 10-second delay after joining a server, cancel and restart when
+  leaving/rejoining, and delivery once per session.
 
 ## Recommended in-game verification
 

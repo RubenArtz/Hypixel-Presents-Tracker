@@ -54,6 +54,7 @@ package artzstudio.dev.hypixel_gift.client;
 
 import artzstudio.dev.hypixel_gift.HypixelGift;
 import artzstudio.dev.hypixel_gift.app.TrackerService;
+import artzstudio.dev.hypixel_gift.app.UpdateNotificationGate;
 import artzstudio.dev.hypixel_gift.app.VersionNotifier;
 import artzstudio.dev.hypixel_gift.client.command.ResetTrackingCommand;
 import artzstudio.dev.hypixel_gift.client.detection.HeadDetectionManager;
@@ -92,20 +93,18 @@ import java.util.Objects;
  */
 public final class PresentsTrackerClient implements ClientModInitializer {
     public static final String CONFIG_DIR_NAME = "presents-tracker";
-
+    private final UpdateNotificationGate updateNotificationGate = new UpdateNotificationGate();
     private TrackerService trackerService;
     private HeadDetectionManager detectionManager;
     private HeadRenderManager renderManager;
     private HudManager hudManager;
     private HeadInteractionHandler interactionHandler;
-
     private KeyMapping toggleHudKey;
-
     private Minecraft minecraft;
     private volatile String currentMapId;
     private boolean startupWarningDelivered;
-    private volatile String pendingUpdateVersion;
-    private String localVersion;
+    private volatile String localVersion;
+    private boolean inServer;
 
     @Override
     public void onInitializeClient() {
@@ -134,7 +133,7 @@ public final class PresentsTrackerClient implements ClientModInitializer {
             localVersion = local;
             new VersionNotifier(local).checkForUpdates().thenAccept(latest -> latest.ifPresent(version -> {
                 HypixelGift.LOGGER.info("Presents Tracker update available: {} (installed {})", version, local);
-                pendingUpdateVersion = version;
+                updateNotificationGate.onUpdateAvailable(version);
             }));
         });
     }
@@ -165,6 +164,10 @@ public final class PresentsTrackerClient implements ClientModInitializer {
 
     private void onEndTick(Minecraft mc) {
         if (mc.player == null || mc.level == null) {
+            if (inServer) {
+                inServer = false;
+                updateNotificationGate.onServerLeft();
+            }
             if (currentMapId != null) {
                 currentMapId = null;
             }
@@ -172,6 +175,10 @@ public final class PresentsTrackerClient implements ClientModInitializer {
             renderManager.refresh();
             hudManager.refresh();
             return;
+        }
+        if (!inServer) {
+            inServer = true;
+            updateNotificationGate.onServerJoined();
         }
 
         String resolved = MapIdentityResolver.resolve(mc);
@@ -220,14 +227,12 @@ public final class PresentsTrackerClient implements ClientModInitializer {
     }
 
     private void deliverUpdateNotification(Minecraft mc) {
-        String version = pendingUpdateVersion;
-        if (version == null || mc.player == null) {
+        if (mc.player == null) {
             return;
         }
-        pendingUpdateVersion = null;
-        mc.player.sendSystemMessage(Component.translatable("message.presents_tracker.update_available",
-                        version, localVersion)
-                .withStyle(net.minecraft.ChatFormatting.YELLOW));
+        updateNotificationGate.poll().ifPresent(version -> mc.player.sendSystemMessage(
+                Component.translatable("message.presents_tracker.update_available", version, localVersion)
+                        .withStyle(net.minecraft.ChatFormatting.YELLOW)));
     }
 
     private void onLevelChanged(ClientLevel level) {
@@ -241,6 +246,8 @@ public final class PresentsTrackerClient implements ClientModInitializer {
 
     private void onDisconnect() {
         saveIfDirty();
+        inServer = false;
+        updateNotificationGate.onServerLeft();
         detectionManager.reset();
         currentMapId = null;
         renderManager.refresh();
