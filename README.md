@@ -2,6 +2,9 @@
 
 ![](images/tracker.png)
 
+![](images/curseforge.png)
+CurseForge - [Hypixel Presents Tracker](https://www.curseforge.com/minecraft/mc-mods/hypixel-presents-tracker)
+
 A Fabric client mod for Minecraft Java 26.3 that detects heads and skulls, recognizes Hypixel
 presents by their skin texture and guides you to collect them. It draws a 3D box and a number over
 every pending gift, highlights the nearest one and shows on the HUD how many are left and which one
@@ -15,8 +18,8 @@ not modify blocks, entities or packets.
 This is an unofficial fan-made mod. It is not affiliated with, endorsed by or supported by Hypixel,
 Mojang or Microsoft.
 
-**You are responsible for how you use it.** Using client mods may violate the rules of a server
-(Hypixel included) and can lead to warnings, temporary bans or permanent bans. The authors are not
+**You are responsible for how you use it.** Using client mods may violate the rules of a server (Hypixel included) and
+can lead to warnings, temporary bans or permanent bans. The authors are not
 responsible for any sanction, account loss, item loss or damage resulting from using this mod. Use
 it at your own risk and check the server rules first.
 
@@ -301,7 +304,14 @@ Folder: `.minecraft/config/presents-tracker/` (resolved with
       "textureId": "a1b2c3d4e5f6...",
       "profileName": "Presents",
       "profileId": "00000000-0000-0000-0000-000000000000",
-      "box": [120.248, 65.0, -47.752, 120.752, 65.502, -47.248],
+      "box": [
+        120.248,
+        65.0,
+        -47.752,
+        120.752,
+        65.502,
+        -47.248
+      ],
       "state": "FOUND",
       "discoveredAt": "2026-12-22T10:14:02.001Z",
       "foundAt": "2026-12-22T10:14:30.000Z",
