@@ -1,13 +1,3 @@
-pluginManagement {
-    repositories {
-        maven {
-            name = 'Fabric'
-            url = 'https://maven.fabricmc.net/'
-        }
-        gradlePluginPortal()
-    }
-}
-
 /*
  * # Personal Use Only License (PUOL)
  *
@@ -60,5 +50,15 @@ pluginManagement {
  * For commercial licensing or additional permissions, contact the copyright holder.
  */
 
+pluginManagement {
+    repositories {
+        maven {
+            name = "Fabric"
+            url = uri("https://maven.fabricmc.net/")
+        }
+        gradlePluginPortal()
+    }
+}
+
 // Should match your modid
-rootProject.name = 'hypixel_gift'
+rootProject.name = "hypixel_gift"
