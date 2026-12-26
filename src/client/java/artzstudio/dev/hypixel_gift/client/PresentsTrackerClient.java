@@ -53,7 +53,16 @@
 package artzstudio.dev.hypixel_gift.client;
 
 import artzstudio.dev.hypixel_gift.HypixelGift;
-import artzstudio.dev.hypixel_gift.tracker.*;
+import artzstudio.dev.hypixel_gift.app.TrackerService;
+import artzstudio.dev.hypixel_gift.client.command.ResetTrackingCommand;
+import artzstudio.dev.hypixel_gift.client.detection.HeadDetectionManager;
+import artzstudio.dev.hypixel_gift.client.hud.HudManager;
+import artzstudio.dev.hypixel_gift.client.interaction.HeadInteractionHandler;
+import artzstudio.dev.hypixel_gift.client.map.MapIdentityResolver;
+import artzstudio.dev.hypixel_gift.client.render.HeadRenderManager;
+import artzstudio.dev.hypixel_gift.config.TrackerSettings;
+import artzstudio.dev.hypixel_gift.domain.tracking.HeadRegistry;
+import artzstudio.dev.hypixel_gift.patterns.GiftSignatures;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.*;
@@ -69,35 +78,25 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
-import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.time.Instant;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Objects;
 
 /**
- * Client entrypoint and central coordinator of Hypixel Presents Tracker.
+ * Client entrypoint of Hypixel Presents Tracker.
  *
- * <p>Owns the single instances of the registry, persistence, configuration and
- * the render/HUD/detection helpers. Client tick work (map detection, chunk
- * scanning, cache refreshes, autosave, key handling) happens on the client
- * thread; the render thread only ever reads immutable snapshots published by
- * {@link HeadRenderManager} and {@link HudManager}.</p>
+ * <p>Bootstraps the shared {@link TrackerService} (registry, persistence,
+ * configuration and gift patterns) and owns the client-side render, HUD,
+ * detection, interaction and command helpers. Client tick work (map detection,
+ * chunk scanning, cache refreshes, autosave, key handling) happens on the
+ * client thread; the render thread only ever reads immutable snapshots
+ * published by {@link HeadRenderManager} and {@link HudManager}.</p>
  */
 public final class PresentsTrackerClient implements ClientModInitializer {
     public static final String CONFIG_DIR_NAME = "presents-tracker";
 
     private static PresentsTrackerClient instance;
 
-    private final HeadRegistry registry = new HeadRegistry();
-    private PersistenceManager persistence;
-    private ConfigManager config;
-    private GiftSignatures giftSignatures;
+    private TrackerService trackerService;
     private HeadDetectionManager detectionManager;
     private HeadRenderManager renderManager;
     private HudManager hudManager;
@@ -107,10 +106,7 @@ public final class PresentsTrackerClient implements ClientModInitializer {
 
     private Minecraft minecraft;
     private volatile String currentMapId;
-    private String startupWarning;
     private boolean startupWarningDelivered;
-    private long lastSavedVersion;
-    private int tickCounter;
 
     public static PresentsTrackerClient get() {
         return instance;
@@ -122,84 +118,20 @@ public final class PresentsTrackerClient implements ClientModInitializer {
         minecraft = Minecraft.getInstance();
 
         Path baseDir = FabricLoader.getInstance().getConfigDir().resolve(CONFIG_DIR_NAME);
-        persistence = new PersistenceManager(baseDir);
-        config = new ConfigManager(persistence.settingsFile());
-        giftSignatures = new GiftSignatures(persistence.giftSignaturesFile());
+        trackerService = new TrackerService(baseDir);
+        trackerService.load();
 
-        List<String> problems = new ArrayList<>();
-        String configWarning = config.load();
-        if (configWarning != null) {
-            problems.add(configWarning);
-        }
-
-        String signatureWarning = giftSignatures.load();
-        if (signatureWarning != null) {
-            problems.add(signatureWarning);
-        }
-
-        PersistenceManager.LoadResult loaded = persistence.load();
-        if (loaded.hasWarning()) {
-            problems.add(loaded.warning());
-        }
-
-        int accepted = 0;
-        int rejected = 0;
-        for (HeadData record : loaded.records()) {
-            if (registry.loadRecord(record)) {
-                accepted++;
-            } else {
-                rejected++;
-            }
-        }
-        if (rejected > 0) {
-            problems.add(rejected + " duplicate or invalid record(s) ignored");
-        }
-        long versionAfterLoad = registry.version();
-
-        // On first run (or after recovering a corrupt gift-textures.json), every
-        // texture of a head already marked FOUND is a real gift pattern. This
-        // migrates records clicked before the file existed without resurrecting a
-        // pattern the user removed later from a valid file.
-        if (giftSignatures.shouldSeedFromFoundRecords()) {
-            boolean learnedExisting = false;
-            for (HeadData record : registry.allRecords()) {
-                if (record.getState() == HeadState.FOUND && giftSignatures.add(record.getTextureId())) {
-                    learnedExisting = true;
-                }
-            }
-            if (learnedExisting && !giftSignatures.save()) {
-                HypixelGift.LOGGER.warn("Presents Tracker could not save gift-textures.json while migrating FOUND textures");
-            }
-        }
-
-        int autoMarkedAtStartup = 0;
-        if (config.settings().isGiftSignaturesEnabled()) {
-            autoMarkedAtStartup = registry.applyGiftSignatures(giftSignatures, Instant.now());
-        }
-        lastSavedVersion = versionAfterLoad;
-        if (autoMarkedAtStartup > 0 && !saveNow("signatures at startup")) {
-            problems.add("could not save presents.json after marking " + autoMarkedAtStartup
-                    + " head(s) by texture pattern; autosave will retry");
-        }
-
-        if (!problems.isEmpty()) {
-            startupWarning = String.join("; ", problems);
-            HypixelGift.LOGGER.warn("Presents Tracker startup problems: {}", startupWarning);
-        }
-
-        HypixelGift.LOGGER.info("Presents Tracker loaded {} head(s) from {} map(s) in {} ({} gift pattern(s), {} auto-marked by texture)",
-                accepted, registry.mapIds().size(), baseDir, giftSignatures.size(), autoMarkedAtStartup);
-
-        renderManager = new HeadRenderManager(registry, this);
-        hudManager = new HudManager(registry, this);
-        detectionManager = new HeadDetectionManager(registry, this);
-        interactionHandler = new HeadInteractionHandler(registry, detectionManager, this);
+        HeadRegistry registry = trackerService.registry();
+        renderManager = new HeadRenderManager(registry, trackerService, this::currentMapId, this::minecraft);
+        hudManager = new HudManager(registry, trackerService, this::currentMapId, this::minecraft);
+        detectionManager = new HeadDetectionManager(registry, trackerService, this::currentMapId);
+        interactionHandler = new HeadInteractionHandler(registry, detectionManager, trackerService, this::currentMapId);
         renderManager.refresh();
         hudManager.refresh();
 
         registerKeyMappings();
         registerEvents();
-        ResetTrackingCommand.register();
+        ResetTrackingCommand.register(trackerService);
     }
 
     private void registerKeyMappings() {
@@ -246,13 +178,7 @@ public final class PresentsTrackerClient implements ClientModInitializer {
         hudManager.refresh();
         deliverStartupMessages(mc);
 
-        tickCounter++;
-        if (registry.version() != lastSavedVersion) {
-            int interval = Math.max(1, config.settings().getAutosaveIntervalTicks());
-            if (tickCounter % interval == 0) {
-                saveNow("autosave");
-            }
-        }
+        trackerService.onTick();
     }
 
     private void updateMapId(String newMapId) {
@@ -280,6 +206,7 @@ public final class PresentsTrackerClient implements ClientModInitializer {
             return;
         }
         startupWarningDelivered = true;
+        String startupWarning = trackerService.startupWarning();
         if (startupWarning != null) {
             mc.player.sendSystemMessage(Component.translatable("message.presents_tracker.startup_warning", startupWarning)
                     .withStyle(net.minecraft.ChatFormatting.YELLOW));
@@ -305,7 +232,8 @@ public final class PresentsTrackerClient implements ClientModInitializer {
 
     private void onStopping() {
         boolean saved = saveIfDirty();
-        HypixelGift.LOGGER.info("Presents Tracker stopping ({} record(s), saved={})", registry.size(), saved);
+        HypixelGift.LOGGER.info("Presents Tracker stopping ({} record(s), saved={})",
+                trackerService.registry().size(), saved);
     }
 
     // --------------------------------------------------------------- saving
@@ -314,25 +242,14 @@ public final class PresentsTrackerClient implements ClientModInitializer {
      * Saves immediately when the registry has unsaved changes.
      */
     public boolean saveIfDirty() {
-        if (registry.version() == lastSavedVersion) {
-            return true;
-        }
-        return saveNow("dirty");
+        return trackerService.saveIfDirty();
     }
 
     /**
      * Saves all records atomically right now. Safe to call from the client thread.
      */
     public boolean saveNow(String reason) {
-        long versionAtSave = registry.version();
-        boolean saved = persistence.save(registry.allRecords(), config.settings());
-        if (saved) {
-            lastSavedVersion = versionAtSave;
-            HypixelGift.LOGGER.debug("Presents Tracker saved {} record(s) ({})", registry.size(), reason);
-        } else {
-            HypixelGift.LOGGER.error("Presents Tracker could not save presents.json ({}); autosave will retry", reason);
-        }
-        return saved;
+        return trackerService.saveNow(reason);
     }
 
     /**
@@ -342,33 +259,14 @@ public final class PresentsTrackerClient implements ClientModInitializer {
      * cannot be written.
      */
     public ResetResult resetAllTracking() {
-        Path archive = null;
-        try {
-            Path data = persistence.dataFile();
-            if (Files.exists(data)) {
-                Files.createDirectories(persistence.backupsDir());
-                String stamp = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS")
-                        .withZone(ZoneOffset.UTC).format(Instant.now());
-                archive = persistence.backupsDir().resolve("presents-before-reset-" + stamp + ".json");
-                Files.copy(data, archive, StandardCopyOption.REPLACE_EXISTING);
-            }
-        } catch (IOException exception) {
-            HypixelGift.LOGGER.error("Presents Tracker could not archive presents.json before resetting", exception);
-            return new ResetResult(0, null, false, exception.getMessage());
-        }
-
-        int removed = registry.size();
-        for (String mapId : new ArrayList<>(registry.mapIds())) {
-            registry.resetMap(mapId);
-        }
-        boolean saved = saveNow("reset all tracking");
-        return new ResetResult(removed, archive, saved, null);
+        TrackerService.ResetResult result = trackerService.resetAllTracking();
+        return new ResetResult(result.removed(), result.archive(), result.saved(), result.error());
     }
 
     public void toggleHud(Minecraft mc) {
-        setHudEnabled(!config.settings().isHudEnabled());
+        setHudEnabled(!trackerService.settings().isHudEnabled());
         if (mc != null && mc.player != null) {
-            boolean enabled = config.settings().isHudEnabled();
+            boolean enabled = trackerService.settings().isHudEnabled();
             mc.player.sendOverlayMessage(Component.translatable(
                     enabled ? "message.presents_tracker.hud_on" : "message.presents_tracker.hud_off"));
         }
@@ -377,19 +275,18 @@ public final class PresentsTrackerClient implements ClientModInitializer {
     // ------------------------------------------------------------- settings
 
     public void setHudEnabled(boolean enabled) {
-        config.settings().setHudEnabled(enabled);
-        config.save();
+        trackerService.setHudEnabled(enabled);
         hudManager.refresh();
     }
 
     public TrackerSettings settings() {
-        return config.settings();
+        return trackerService.settings();
     }
 
     // ------------------------------------------------------------- accessors
 
     public GiftSignatures giftSignatures() {
-        return giftSignatures;
+        return trackerService.giftSignatures();
     }
 
     public HeadInteractionHandler interactionHandler() {

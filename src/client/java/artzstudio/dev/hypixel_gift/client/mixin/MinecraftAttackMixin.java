@@ -52,7 +52,7 @@
 
 package artzstudio.dev.hypixel_gift.client.mixin;
 
-import artzstudio.dev.hypixel_gift.client.HeadInteractionHandler;
+import artzstudio.dev.hypixel_gift.client.interaction.HeadInteractionHandler;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
